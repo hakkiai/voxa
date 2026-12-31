@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { extractVideoId } from "@/lib/youtube";
 import Cascade from "./cascade";
+import VideoHero from "./video-hero";
 
-export default function LinkForm() {
+export default function Converter() {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [videoId, setVideoId] = useState<string | null>(null);
@@ -23,6 +24,31 @@ export default function LinkForm() {
 
   return (
     <>
+      {videoId ? (
+        <>
+          <VideoHero key={videoId} videoId={videoId} />
+          <Cascade key={`stages-${videoId}`} />
+        </>
+      ) : (
+        <header className="flex flex-col gap-5">
+          <p className="text-sm font-bold tracking-[0.25em] text-accent uppercase sm:text-base">
+            Voxa
+          </p>
+          <h1 className="text-[2.6rem] leading-[1.1] font-black tracking-tighter sm:text-8xl">
+            <span className="box-decoration-clone bg-accent px-2 text-black sm:px-3">
+              Any YouTube video.
+            </span>
+            <br />
+            <span className="box-decoration-clone bg-accent px-2 text-black sm:px-3">
+              Now in Hinglish.
+            </span>
+          </h1>
+          <p className="max-w-2xl text-lg leading-8 font-medium text-muted sm:text-xl sm:leading-9">
+            Paste a link. Get the whole video in natural, conversational Hinglish.
+          </p>
+        </header>
+      )}
+
       <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3" noValidate>
         <label htmlFor="youtube-link" className="sr-only">
           YouTube link
@@ -38,11 +64,11 @@ export default function LinkForm() {
             onChange={(event) => setLink(event.target.value)}
             aria-invalid={error !== null}
             aria-describedby={error ? "youtube-link-error" : undefined}
-            className="h-14 rounded-2xl bg-transparent sm:flex-1 px-4 text-lg sm:h-16 sm:px-6 sm:text-xl font-semibold text-black outline-none placeholder:text-zinc-500"
+            className="h-14 rounded-2xl bg-transparent px-4 text-lg font-semibold text-black outline-none placeholder:text-zinc-500 sm:h-16 sm:flex-1 sm:px-6 sm:text-xl"
           />
           <button
             type="submit"
-            className="glass-button-dark h-14 rounded-2xl px-9 text-lg sm:h-16 font-bold tracking-tight"
+            className="glass-button-dark h-14 rounded-2xl px-9 text-lg font-bold tracking-tight sm:h-16"
           >
             Convert to Hinglish
           </button>
@@ -53,7 +79,6 @@ export default function LinkForm() {
           </p>
         )}
       </form>
-      {videoId && <Cascade key={videoId} videoId={videoId} />}
     </>
   );
 }
