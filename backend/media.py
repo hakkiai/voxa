@@ -15,6 +15,15 @@ class MediaError(Exception):
     """A problem we can explain to the user."""
 
 
+def _explain(error: Exception, fallback: str) -> str:
+    text = str(error).lower()
+    if "not a bot" in text or "sign in to confirm" in text:
+        return "YouTube is blocking downloads from this server right now. Please try again later."
+    if "private" in text or "unavailable" in text:
+        return "That video is private or unavailable."
+    return fallback
+
+
 def download_video(url: str, job_dir: Path) -> Path:
     """Download the video (capped in length and height) as an mp4."""
     height = settings.max_video_height
@@ -33,7 +42,7 @@ def download_video(url: str, job_dir: Path) -> Path:
         try:
             info = ydl.extract_info(url, download=False)
         except yt_dlp.utils.DownloadError as error:
-            raise MediaError("Couldn't open that video. It may be private or unavailable.") from error
+            raise MediaError(_explain(error, "Couldn't open that video.")) from error
         if info.get("is_live"):
             raise MediaError("Live streams can't be dubbed.")
         duration = info.get("duration") or 0
@@ -42,7 +51,7 @@ def download_video(url: str, job_dir: Path) -> Path:
         try:
             ydl.download([url])
         except yt_dlp.utils.DownloadError as error:
-            raise MediaError("The video couldn't be downloaded.") from error
+            raise MediaError(_explain(error, "The video couldn't be downloaded.")) from error
 
     source = job_dir / "source.mp4"
     if not source.exists():
