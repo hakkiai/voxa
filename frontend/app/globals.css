@@ -122,30 +122,41 @@ body::before {
   }
 }
 
-/* Giant faded wordmark behind the page, like a wallpaper. */
+/* Giant wordmark filling the screen, with a cursor torch that reveals it. */
 .wordmark {
   position: fixed;
   inset: 0;
   z-index: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  padding: 4vh 2vw;
   pointer-events: none;
   user-select: none;
-  font-size: clamp(9rem, 38vw, 44rem);
+}
+
+.wordmark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wordmark-text {
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.07em;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.11),
-    rgb(30 215 96 / 0.04) 55%,
-    transparent 90%
+}
+
+.wordmark-base {
+  opacity: 0.045;
+}
+
+.wordmark-torch {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  --mx: -999px;
+  --my: -999px;
+  -webkit-mask-image: radial-gradient(
+    circle 280px at var(--mx) var(--my),
+    black 0%,
+    transparent 100%
   );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
+  mask-image: radial-gradient(circle 280px at var(--mx) var(--my), black 0%, transparent 100%);
 }
