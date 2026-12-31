@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   emptyJob,
   getJob,
@@ -17,6 +17,25 @@ import VideoHero from "./video-hero";
 
 const VOICE_KEY = "voxa.voice";
 
+function BackIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
+
 export default function Converter() {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +44,7 @@ export default function Converter() {
   const [startError, setStartError] = useState<string | null>(null);
   const [voices, setVoices] = useState<Voice[]>([]);
   const [voice, setVoice] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Load the voice catalog; remember the listener's last pick.
   useEffect(() => {
@@ -94,6 +114,17 @@ export default function Converter() {
     }
   }
 
+  // Back to the landing view, ready for a new link. Clearing the job also stops the polling.
+  function handleReset() {
+    setVideoId(null);
+    setJob(null);
+    setStartError(null);
+    setError(null);
+    setLink("");
+    window.scrollTo({ top: 0 });
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const id = extractVideoId(link);
@@ -112,6 +143,10 @@ export default function Converter() {
     <>
       {videoId ? (
         <>
+          <button type="button" onClick={handleReset} className="back-button self-start">
+            <BackIcon />
+            New video
+          </button>
           <VideoHero
             key={videoId}
             videoId={videoId}
@@ -155,6 +190,7 @@ export default function Converter() {
         <div className="glow-bar flex flex-col gap-2 rounded-[1.75rem] p-2 sm:rounded-[2rem] sm:flex-row sm:p-2.5">
           <input
             id="youtube-link"
+            ref={inputRef}
             type="url"
             inputMode="url"
             autoComplete="off"
