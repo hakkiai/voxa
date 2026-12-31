@@ -1,6 +1,7 @@
 """Download the video, pull out its audio, and put new audio back in."""
 
 import subprocess
+import time
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -22,6 +23,24 @@ def _explain(error: Exception, fallback: str) -> str:
     return fallback
 
 
+# YouTube sometimes answers a perfectly good request with a 403 or a "confirm you're not a bot"
+# page, then accepts the identical request a moment later. Each attempt starts fresh (new links).
+_DOWNLOAD_ATTEMPTS = 4
+
+
+def _is_transient(error: Exception) -> bool:
+    text = str(error).lower()
+    return any(
+        marker in text
+        for marker in ("403", "forbidden", "not a bot", "sign in to confirm", "timed out", "connection", "429")
+    )
+
+
+def _clear_partial_files(job_dir: Path) -> None:
+    for leftover in job_dir.glob("source.*"):
+        leftover.unlink(missing_ok=True)
+
+
 def download_video(url: str, job_dir: Path) -> tuple[Path, dict]:
     """Download the video (capped in length and height) as an mp4.
 
@@ -39,25 +58,35 @@ def download_video(url: str, job_dir: Path) -> tuple[Path, dict]:
         "quiet": True,
         "no_warnings": True,
     }
-    with yt_dlp.YoutubeDL(options) as ydl:
+
+    last_error: Exception | None = None
+    for attempt in range(_DOWNLOAD_ATTEMPTS):
+        if attempt:
+            time.sleep(2 * attempt)
+            _clear_partial_files(job_dir)
         try:
-            info = ydl.extract_info(url, download=False)
+            with yt_dlp.YoutubeDL(options) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if info.get("is_live"):
+                    raise MediaError("Live streams can't be dubbed.")
+                duration = info.get("duration") or 0
+                if duration > settings.max_video_minutes * 60:
+                    raise MediaError(
+                        f"Videos longer than {settings.max_video_minutes} minutes aren't supported yet."
+                    )
+                ydl.download([url])
         except yt_dlp.utils.DownloadError as error:
-            raise MediaError(_explain(error, "Couldn't open that video.")) from error
-        if info.get("is_live"):
-            raise MediaError("Live streams can't be dubbed.")
-        duration = info.get("duration") or 0
-        if duration > settings.max_video_minutes * 60:
-            raise MediaError(f"Videos longer than {settings.max_video_minutes} minutes aren't supported yet.")
-        try:
-            ydl.download([url])
-        except yt_dlp.utils.DownloadError as error:
+            last_error = error
+            if _is_transient(error):
+                continue
             raise MediaError(_explain(error, "The video couldn't be downloaded.")) from error
 
-    source = job_dir / "source.mp4"
-    if not source.exists():
-        raise MediaError("The video couldn't be downloaded.")
-    return source, info
+        source = job_dir / "source.mp4"
+        if not source.exists():
+            raise MediaError("The video couldn't be downloaded.")
+        return source, info
+
+    raise MediaError(_explain(last_error or Exception(), "The video couldn't be downloaded.")) from last_error
 
 
 def _run_ffmpeg(args: list[str]) -> None:
