@@ -121,3 +121,31 @@ body::before {
     animation: none;
   }
 }
+
+/* Giant faded wordmark behind the page, like a wallpaper. */
+.wordmark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-size: clamp(9rem, 38vw, 44rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.11),
+    rgb(30 215 96 / 0.04) 55%,
+    transparent 90%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
+}
