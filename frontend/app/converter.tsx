@@ -1,9 +1,21 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { getJob, startDub, TERMINAL_STAGES, videoUrl, type DubJob } from "@/lib/dub";
+import {
+  emptyJob,
+  getJob,
+  listVoices,
+  startDub,
+  streamUrl,
+  TERMINAL_STAGES,
+  videoUrl,
+  type DubJob,
+  type Voice,
+} from "@/lib/dub";
 import { extractVideoId } from "@/lib/youtube";
 import VideoHero from "./video-hero";
+
+const VOICE_KEY = "voxa.voice";
 
 export default function Converter() {
   const [link, setLink] = useState("");
@@ -11,8 +23,35 @@ export default function Converter() {
   const [videoId, setVideoId] = useState<string | null>(null);
   const [job, setJob] = useState<DubJob | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [voices, setVoices] = useState<Voice[]>([]);
+  const [voice, setVoice] = useState<string | null>(null);
 
-  // Poll the backend while a dub is running. The LLM step can take a while.
+  // Load the voice catalog; remember the listener's last pick.
+  useEffect(() => {
+    let cancelled = false;
+    listVoices()
+      .then((list) => {
+        if (cancelled) return;
+        const saved = window.localStorage.getItem(VOICE_KEY);
+        setVoices(list);
+        setVoice(
+          list.some((item) => item.id === saved)
+            ? saved
+            : (list.find((item) => item.default)?.id ?? list[0]?.id ?? null),
+        );
+      })
+      .catch(() => {}); // the server picks its default voice
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function chooseVoice(id: string) {
+    setVoice(id);
+    window.localStorage.setItem(VOICE_KEY, id);
+  }
+
+  // Poll the backend while a dub is running, so new chunks show up quickly.
   const jobId = job?.id ?? null;
   const settled = job !== null && TERMINAL_STAGES.includes(job.stage);
   useEffect(() => {
@@ -26,26 +65,32 @@ export default function Converter() {
       } catch {
         failures += 1;
         if (failures >= 5) {
-          setJob({ id: jobId, stage: "failed", error: "Lost contact with the Voxa server." });
+          setJob((current) => ({
+            ...(current ?? emptyJob(jobId, "failed")),
+            stage: "failed",
+            error: "Lost contact with the Voxa server.",
+          }));
         }
       }
-    }, 3000);
+    }, 2000);
     return () => clearInterval(timer);
   }, [jobId, settled]);
 
   async function handleDub() {
     if (!videoId) return;
     setStartError(null);
-    setJob({ id: "", stage: "queued", error: null });
+    setJob(emptyJob("", "queued"));
     try {
-      const id = await startDub(`https://www.youtube.com/watch?v=${videoId}`);
-      setJob({ id, stage: "queued", error: null });
+      const id = await startDub(`https://www.youtube.com/watch?v=${videoId}`, voice);
+      setJob(emptyJob(id, "queued"));
     } catch (caught) {
-      setJob({
-        id: "",
-        stage: "failed",
-        error: caught instanceof Error ? caught.message : "Couldn't start dubbing.",
-      });
+      setJob(
+        emptyJob(
+          "",
+          "failed",
+          caught instanceof Error ? caught.message : "Couldn't start dubbing.",
+        ),
+      );
     }
   }
 
@@ -70,10 +115,16 @@ export default function Converter() {
           <VideoHero
             key={videoId}
             videoId={videoId}
-            dubbedSrc={job?.stage === "done" && job.id ? videoUrl(job.id) : null}
+            streamSrc={job?.id && job.readySeconds > 0 ? streamUrl(job.id) : null}
+            duration={job?.duration ?? 0}
+            readySeconds={job?.readySeconds ?? 0}
+            chunkEnds={job?.chunkEnds ?? []}
             downloadHref={job?.stage === "done" && job.id ? videoUrl(job.id, true) : null}
             stage={job?.stage ?? null}
             error={job?.error ?? startError}
+            voices={voices}
+            voice={voice}
+            onVoiceChange={chooseVoice}
             onDub={handleDub}
           />
         </>
