@@ -25,3 +25,6 @@ frontend/.git-standalone-backup/
 # Logs and local files
 *.log
 .DS_Store
+
+# Dubbed videos and temp media
+backend/storage/

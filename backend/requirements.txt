@@ -1,2 +1,6 @@
 fastapi
 uvicorn[standard]
+httpx
+pydantic-settings
+yt-dlp
+imageio-ffmpeg
