@@ -1,0 +1,27 @@
+# Python
+backend/venv/
+backend/__pycache__/
+*.py[cod]
+
+# Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.pnp/
+frontend/.pnp.*
+frontend/.yarn/*
+!frontend/.yarn/patches/
+!frontend/.yarn/plugins/
+!frontend/.yarn/releases/
+!frontend/.yarn/versions/
+frontend/.git-standalone-backup/
+
+# Environment and secrets
+*.env
+*.env.*
+!.env.example
+
+# Logs and local files
+*.log
+.DS_Store
