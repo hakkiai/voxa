@@ -27,7 +27,7 @@ export default function LinkForm() {
         <label htmlFor="youtube-link" className="sr-only">
           YouTube link
         </label>
-        <div className="glass flex flex-col gap-2 rounded-[2rem] p-2.5 sm:flex-row">
+        <div className="glow-bar flex flex-col gap-2 rounded-[2rem] p-2.5 sm:flex-row">
           <input
             id="youtube-link"
             type="url"
@@ -38,11 +38,11 @@ export default function LinkForm() {
             onChange={(event) => setLink(event.target.value)}
             aria-invalid={error !== null}
             aria-describedby={error ? "youtube-link-error" : undefined}
-            className="h-16 flex-1 rounded-2xl bg-transparent px-6 text-xl font-medium outline-none placeholder:text-muted/70"
+            className="h-16 flex-1 rounded-2xl bg-transparent px-6 text-xl font-semibold text-black outline-none placeholder:text-zinc-500"
           />
           <button
             type="submit"
-            className="glass-button h-16 rounded-2xl px-9 text-lg font-bold tracking-tight"
+            className="glass-button-dark h-16 rounded-2xl px-9 text-lg font-bold tracking-tight"
           >
             Convert to Hinglish
           </button>

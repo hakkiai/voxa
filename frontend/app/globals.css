@@ -166,3 +166,45 @@ body::before {
   );
   mask-image: radial-gradient(circle 280px at var(--mx) var(--my), black 0%, transparent 100%);
 }
+
+/* Extreme-white glowing input bar. */
+.glow-bar {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.95),
+    0 0 28px rgb(255 255 255 / 0.55),
+    0 0 90px rgb(255 255 255 / 0.28);
+  transition: box-shadow 0.25s ease;
+}
+
+.glow-bar:focus-within {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 36px rgb(255 255 255 / 0.75),
+    0 0 120px rgb(255 255 255 / 0.4);
+}
+
+/* Dark glass button that sits on the white bar. */
+.glass-button-dark {
+  background: linear-gradient(135deg, rgb(30 30 32 / 0.95), rgb(0 0 0 / 0.88));
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(0 0 0 / 0.4),
+    0 6px 18px rgb(0 0 0 / 0.3);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.glass-button-dark:hover {
+  transform: translateY(-1px) scale(1.01);
+  background: linear-gradient(135deg, #3cf07f, var(--accent));
+  color: #000;
+}
+
+.glass-button-dark:active {
+  transform: scale(0.98);
+}
