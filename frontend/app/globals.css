@@ -122,49 +122,85 @@ body::before {
   }
 }
 
-/* Giant faded wordmark behind the page, with a cursor torch that reveals it. */
+/* Looping side-scrolling VOXA wordmark, fading at both ends, with a cursor torch. */
 .wordmark,
 .wordmark-torch {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  font-size: clamp(9rem, 38vw, 44rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.07em;
 }
 
 .wordmark {
   z-index: 0;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.11),
-    rgb(30 215 96 / 0.04) 55%,
-    transparent 90%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, black 35%, transparent 75%);
 }
 
 .wordmark-torch {
   z-index: 1;
   --mx: -999px;
   --my: -999px;
-  color: rgb(30 215 96 / 0.55);
   -webkit-mask-image: radial-gradient(
     circle 280px at var(--mx) var(--my),
     black 0%,
     transparent 100%
   );
   mask-image: radial-gradient(circle 280px at var(--mx) var(--my), black 0%, transparent 100%);
+}
+
+.marquee-fade {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  font-size: clamp(9rem, 48vh, 40rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+  animation: marquee 45s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track > span {
+  padding-right: 0.3em;
+}
+
+.marquee-base {
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.11),
+    rgb(30 215 96 / 0.04) 55%,
+    transparent 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.marquee-lit {
+  color: rgb(30 215 96 / 0.55);
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }
 
 /* Extreme-white glowing input bar. */

@@ -2,6 +2,18 @@
 
 import { useEffect, useRef } from "react";
 
+// Two identical halves; the track slides left by exactly one half, so the loop is seamless.
+function Row({ className }: { className: string }) {
+  const half = [0, 1, 2];
+  return (
+    <div className="marquee-fade">
+      <div className={`marquee-track ${className}`}>
+        {[0, 1].flatMap((copy) => half.map((i) => <span key={`${copy}-${i}`}>VOXA</span>))}
+      </div>
+    </div>
+  );
+}
+
 export default function Wordmark() {
   const torchRef = useRef<HTMLDivElement>(null);
 
@@ -26,10 +38,10 @@ export default function Wordmark() {
   return (
     <>
       <div aria-hidden="true" className="wordmark">
-        VOXA
+        <Row className="marquee-base" />
       </div>
       <div ref={torchRef} aria-hidden="true" className="wordmark-torch">
-        VOXA
+        <Row className="marquee-lit" />
       </div>
     </>
   );
