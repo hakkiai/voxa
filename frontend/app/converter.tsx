@@ -72,6 +72,7 @@ export default function Converter() {
             key={videoId}
             videoId={videoId}
             dubbedSrc={job?.stage === "done" && job.id ? videoUrl(job.id) : null}
+            downloadHref={job?.stage === "done" && job.id ? videoUrl(job.id, true) : null}
           />
           <Cascade
             key={`stages-${videoId}`}

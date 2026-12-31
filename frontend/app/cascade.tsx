@@ -1,4 +1,4 @@
-import { videoUrl, type DubStage } from "@/lib/dub";
+import type { DubStage } from "@/lib/dub";
 
 const STATUS: Record<DubStage, string> = {
   queued: "Starting up...",
@@ -14,26 +14,6 @@ interface CascadeProps {
   error: string | null;
   jobId: string | null;
   onDub: () => void;
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3v12" />
-      <path d="m7 10 5 5 5-5" />
-      <path d="M5 20h14" />
-    </svg>
-  );
 }
 
 export default function Cascade({ stage, error, jobId, onDub }: CascadeProps) {
@@ -71,23 +51,6 @@ export default function Cascade({ stage, error, jobId, onDub }: CascadeProps) {
           </button>
         </div>
       </div>
-
-      {done ? (
-        <a
-          href={videoUrl(jobId, true)}
-          download
-          className="download-button cascade-card"
-          style={{ ["--i" as string]: 0 }}
-        >
-          <DownloadIcon />
-          Download video
-        </a>
-      ) : (
-        <span aria-disabled="true" className="download-button">
-          <DownloadIcon />
-          Download video
-        </span>
-      )}
     </section>
   );
 }
