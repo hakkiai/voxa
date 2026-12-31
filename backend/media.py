@@ -7,12 +7,10 @@ import imageio_ffmpeg
 import yt_dlp
 
 from config import settings
+from errors import MediaError
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
-
-class MediaError(Exception):
-    """A problem we can explain to the user."""
 
 
 def _explain(error: Exception, fallback: str) -> str:
@@ -24,8 +22,11 @@ def _explain(error: Exception, fallback: str) -> str:
     return fallback
 
 
-def download_video(url: str, job_dir: Path) -> Path:
-    """Download the video (capped in length and height) as an mp4."""
+def download_video(url: str, job_dir: Path) -> tuple[Path, dict]:
+    """Download the video (capped in length and height) as an mp4.
+
+    Also returns yt-dlp's info dict (title, duration, caption links).
+    """
     height = settings.max_video_height
     options = {
         "format": f"bv*[height<={height}]+ba/b[height<={height}]/b",
@@ -56,7 +57,7 @@ def download_video(url: str, job_dir: Path) -> Path:
     source = job_dir / "source.mp4"
     if not source.exists():
         raise MediaError("The video couldn't be downloaded.")
-    return source
+    return source, info
 
 
 def _run_ffmpeg(args: list[str]) -> None:

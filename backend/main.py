@@ -36,10 +36,10 @@ async def start_dub(request: DubRequest) -> dict[str, str]:
     video_id = extract_video_id(request.url)
     if not video_id:
         raise HTTPException(status_code=400, detail="That doesn't look like a valid YouTube video link.")
-    if not (settings.dubbing_configured or settings.dubbing_mock):
+    if not (settings.llm_configured or settings.dubbing_mock):
         raise HTTPException(
             status_code=503,
-            detail="The dubbing API isn't configured yet. Add your base URL and key to backend/.env.",
+            detail="The translation API isn't configured yet. Add your base URL and key to backend/.env.",
         )
     job = create_job(video_id)
     task = asyncio.create_task(run_job(job))

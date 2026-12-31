@@ -9,11 +9,14 @@ from pathlib import Path
 from typing import Literal
 
 from config import settings
-from dubbing import dub_audio
-from media import MediaError, download_video, extract_audio, merge_audio
+from errors import MediaError
+from media import download_video, extract_audio, merge_audio
+from transcript import load_segments
+from translate import translate_segments
+from voice import speak_segments
 from youtube import canonical_url
 
-Stage = Literal["queued", "downloading", "dubbing", "finishing", "done", "failed"]
+Stage = Literal["queued", "downloading", "translating", "speaking", "finishing", "done", "failed"]
 
 
 @dataclass
@@ -49,18 +52,32 @@ def create_job(video_id: str) -> Job:
 async def run_job(job: Job) -> None:
     try:
         job.stage = "downloading"
-        video = await asyncio.to_thread(download_video, canonical_url(job.video_id), job.dir)
-        original_audio = await asyncio.to_thread(extract_audio, video, job.dir)
+        video, info = await asyncio.to_thread(download_video, canonical_url(job.video_id), job.dir)
 
-        job.stage = "dubbing"
-        dubbed_audio = await dub_audio(original_audio, job.dir)
+        if settings.dubbing_mock:
+            # Test mode: keep the original sound so the rest of the flow can be checked offline.
+            dubbed_audio = await asyncio.to_thread(extract_audio, video, job.dir)
+        else:
+            segments = await asyncio.to_thread(load_segments, info)
+
+            job.stage = "translating"
+            lines = await translate_segments(info.get("title") or "", segments)
+
+            job.stage = "speaking"
+            dubbed_audio = await speak_segments(
+                segments, lines, float(info.get("duration") or 0), job.dir
+            )
 
         job.stage = "finishing"
         await asyncio.to_thread(merge_audio, video, dubbed_audio, job.dir)
 
         # Keep only the final file; the intermediates are large.
-        for leftover in (video, original_audio, dubbed_audio):
-            leftover.unlink(missing_ok=True)
+        for leftover in job.dir.iterdir():
+            if leftover != job.result_path:
+                if leftover.is_dir():
+                    shutil.rmtree(leftover, ignore_errors=True)
+                else:
+                    leftover.unlink(missing_ok=True)
         job.stage = "done"
     except MediaError as error:
         job.stage, job.error = "failed", str(error)
