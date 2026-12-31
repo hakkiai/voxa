@@ -4,3 +4,4 @@ httpx
 pydantic-settings
 yt-dlp
 imageio-ffmpeg
+edge-tts

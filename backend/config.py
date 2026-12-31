@@ -15,15 +15,21 @@ BACKEND_DIR = Path(__file__).resolve().parent
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
-    # --- Third-party dubbing / LLM API (paste your values in backend/.env) ---
-    dubbing_api_base_url: str = ""
-    dubbing_api_key: str = ""
-    # Path appended to the base URL for the dubbing call.
-    dubbing_api_path: str = "/dub"
-    # Seconds to wait for the API. Dubbing can be slow, so this is generous.
-    dubbing_api_timeout_seconds: float = 900.0
-    # When true, skip the real API and return the original audio. Lets you
-    # test the whole flow (download, merge, playback) before the API is set up.
+    # --- LLM API used to rewrite the transcript as Hinglish (OpenAI-compatible chat API) ---
+    llm_api_base_url: str = ""
+    llm_api_key: str = ""
+    llm_api_path: str = "/v1/chat/completions"
+    llm_model: str = "claude-sonnet-5-5"
+    # Seconds to wait for one LLM request. Translation can be slow.
+    llm_timeout_seconds: float = 180.0
+
+    # --- Text-to-speech ---
+    # Edge neural voice used to speak the Hinglish. Hindi voices read Hinglish best:
+    # hi-IN-MadhurNeural (male) or hi-IN-SwaraNeural (female).
+    tts_voice: str = "hi-IN-MadhurNeural"
+
+    # When true, skip the LLM and speech steps and keep the original audio. Lets you
+    # test the download, merge and playback flow without calling any API.
     dubbing_mock: bool = False
 
     # --- Pipeline limits ---
@@ -35,8 +41,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     @property
-    def dubbing_configured(self) -> bool:
-        return bool(self.dubbing_api_base_url and self.dubbing_api_key)
+    def llm_configured(self) -> bool:
+        return bool(self.llm_api_base_url and self.llm_api_key)
 
 
 settings = Settings()
