@@ -12,7 +12,10 @@ export default function VideoHero({ videoId }: { videoId: string }) {
   const src = thumbnail(videoId, quality);
 
   return (
-    <div className="cascade-card relative isolate w-full" style={{ ["--i" as string]: 0 }}>
+    <div
+      className="cascade-card relative isolate w-full lg:-mx-16 lg:w-[calc(100%+8rem)]"
+      style={{ ["--i" as string]: 0 }}
+    >
       {/* Ambient light: a blurred copy of the frame glowing out from underneath. */}
       <div aria-hidden="true" className="ambient" style={{ backgroundImage: `url(${src})` }} />
       {/* eslint-disable-next-line @next/next/no-img-element -- remote YouTube thumbnail with onError fallback */}
