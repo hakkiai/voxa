@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "./config";
 
-export type DubStage = "queued" | "downloading" | "dubbing" | "finishing" | "done" | "failed";
+export type DubStage =
+  "queued" | "downloading" | "translating" | "speaking" | "finishing" | "done" | "failed";
 
 export interface DubJob {
   id: string;
