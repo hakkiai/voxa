@@ -292,12 +292,73 @@ body::before {
     rgb(255 255 255 / 0.05) 55%,
     rgb(0 0 0 / 0.25)
   );
+  overflow: hidden;
+  /* Visible against a dark page: a tight contact shadow, a wide drop shadow and a faint green underglow. */
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     inset 0 -14px 24px rgb(0 0 0 / 0.25),
-    0 2px 4px rgb(0 0 0 / 0.4),
-    0 18px 36px -8px rgb(0 0 0 / 0.65),
-    0 36px 60px -20px rgb(0 0 0 / 0.5);
+    0 2px 4px rgb(0 0 0 / 0.55),
+    0 14px 28px -6px rgb(0 0 0 / 0.85),
+    0 34px 64px -16px rgb(0 0 0 / 0.9),
+    0 30px 70px -30px rgb(30 215 96 / 0.22);
+  transition:
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease,
+    background 0.35s ease;
+}
+
+/* Diagonal sheen that sweeps across the card on hover. */
+.card-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.18) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+}
+
+@media (hover: hover) {
+  .card-3d.card-interactive:hover,
+  .card-3d.card-interactive:focus-visible {
+    translate: 0 -10px;
+    scale: 1.04;
+    border-color: rgb(30 215 96 / 0.55);
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.28),
+      rgb(30 215 96 / 0.1) 55%,
+      rgb(0 0 0 / 0.25)
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.5),
+      inset 0 -14px 24px rgb(0 0 0 / 0.2),
+      0 4px 8px rgb(0 0 0 / 0.55),
+      0 26px 44px -8px rgb(0 0 0 / 0.9),
+      0 50px 90px -20px rgb(0 0 0 / 0.95),
+      0 30px 80px -10px rgb(30 215 96 / 0.45);
+  }
+
+  .card-3d.card-interactive:hover::after,
+  .card-3d.card-interactive:focus-visible::after {
+    transform: translateX(120%);
+    transition: transform 0.8s ease;
+  }
+}
+
+.card-3d.card-interactive:active {
+  scale: 0.98;
+}
+
+.card-3d.card-interactive:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Cards swing in 3D as they scroll toward either edge (where supported). */
@@ -326,4 +387,55 @@ body::before {
   .card-3d {
     animation: none;
   }
+}
+
+/* Download button: solid green pill with an icon. */
+.download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 3.5rem;
+  padding: 0 2rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: #000;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 10px 30px -6px rgb(30 215 96 / 0.55),
+    0 4px 10px rgb(0 0 0 / 0.5);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+@media (hover: hover) {
+  .download-button:not([aria-disabled="true"]):hover {
+    transform: translateY(-2px) scale(1.03);
+    background: #3cf07f;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.65),
+      0 16px 44px -4px rgb(30 215 96 / 0.75),
+      0 6px 14px rgb(0 0 0 / 0.5);
+  }
+}
+
+.download-button:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+.download-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.download-button[aria-disabled="true"] {
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.4);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  cursor: not-allowed;
 }
