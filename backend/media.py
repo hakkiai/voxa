@@ -20,6 +20,8 @@ def download_video(url: str, job_dir: Path) -> Path:
     height = settings.max_video_height
     options = {
         "format": f"bv*[height<={height}]+ba/b[height<={height}]/b",
+        # Prefer H.264 + AAC so the result plays in every browser, not just Chrome.
+        "format_sort": ["vcodec:h264", "acodec:aac"],
         "merge_output_format": "mp4",
         "outtmpl": str(job_dir / "source.%(ext)s"),
         "ffmpeg_location": FFMPEG,
