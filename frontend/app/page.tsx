@@ -1,11 +1,10 @@
 import LinkForm from "./link-form";
+import Wordmark from "./wordmark";
 
 export default function Home() {
   return (
     <>
-      <div aria-hidden="true" className="wordmark">
-        VOXA
-      </div>
+      <Wordmark />
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 px-6 py-24">
         <header className="flex flex-col gap-5">
           <p className="text-base font-bold tracking-[0.25em] text-accent uppercase">Voxa</p>
