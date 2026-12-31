@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getJob, startDub, TERMINAL_STAGES, videoUrl, type DubJob } from "@/lib/dub";
 import { extractVideoId } from "@/lib/youtube";
-import Cascade from "./cascade";
 import VideoHero from "./video-hero";
 
 export default function Converter() {
@@ -73,12 +72,8 @@ export default function Converter() {
             videoId={videoId}
             dubbedSrc={job?.stage === "done" && job.id ? videoUrl(job.id) : null}
             downloadHref={job?.stage === "done" && job.id ? videoUrl(job.id, true) : null}
-          />
-          <Cascade
-            key={`stages-${videoId}`}
             stage={job?.stage ?? null}
             error={job?.error ?? startError}
-            jobId={job?.id || null}
             onDub={handleDub}
           />
         </>

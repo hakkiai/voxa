@@ -1,30 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { DubStage } from "@/lib/dub";
+import DubActions from "./dub-actions";
 
 // maxresdefault is sharp but missing for some videos; fall back to hqdefault.
 function thumbnail(videoId: string, quality: "maxresdefault" | "hqdefault") {
   return `https://i.ytimg.com/vi/${videoId}/${quality}.jpg`;
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3v12" />
-      <path d="m7 10 5 5 5-5" />
-      <path d="M5 20h14" />
-    </svg>
-  );
 }
 
 interface VideoHeroProps {
@@ -33,9 +15,19 @@ interface VideoHeroProps {
   dubbedSrc?: string | null;
   /** Download link for the dubbed video; the button is disabled until this is set. */
   downloadHref?: string | null;
+  stage: DubStage | null;
+  error: string | null;
+  onDub: () => void;
 }
 
-export default function VideoHero({ videoId, dubbedSrc, downloadHref }: VideoHeroProps) {
+export default function VideoHero({
+  videoId,
+  dubbedSrc,
+  downloadHref,
+  stage,
+  error,
+  onDub,
+}: VideoHeroProps) {
   const [quality, setQuality] = useState<"maxresdefault" | "hqdefault">("maxresdefault");
   const src = thumbnail(videoId, quality);
   const frame = "glass aspect-video w-full rounded-3xl object-cover sm:rounded-[2rem]";
@@ -69,19 +61,7 @@ export default function VideoHero({ videoId, dubbedSrc, downloadHref }: VideoHer
         )}
       </div>
 
-      <div className="flex justify-end">
-        {downloadHref ? (
-          <a href={downloadHref} download className="download-button">
-            <DownloadIcon />
-            Download video
-          </a>
-        ) : (
-          <span aria-disabled="true" className="download-button">
-            <DownloadIcon />
-            Download video
-          </span>
-        )}
-      </div>
+      <DubActions stage={stage} error={error} downloadHref={downloadHref ?? null} onDub={onDub} />
     </div>
   );
 }
