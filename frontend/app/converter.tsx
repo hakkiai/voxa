@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { getJob, startDub, TERMINAL_STAGES, videoUrl, type DubJob } from "@/lib/dub";
 import { extractVideoId } from "@/lib/youtube";
 import Cascade from "./cascade";
 import VideoHero from "./video-hero";
@@ -9,6 +10,45 @@ export default function Converter() {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [videoId, setVideoId] = useState<string | null>(null);
+  const [job, setJob] = useState<DubJob | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  // Poll the backend while a dub is running. The LLM step can take a while.
+  const jobId = job?.id ?? null;
+  const settled = job !== null && TERMINAL_STAGES.includes(job.stage);
+  useEffect(() => {
+    if (!jobId || settled) return;
+    let failures = 0;
+    const timer = setInterval(async () => {
+      try {
+        const next = await getJob(jobId);
+        failures = 0;
+        setJob(next);
+      } catch {
+        failures += 1;
+        if (failures >= 5) {
+          setJob({ id: jobId, stage: "failed", error: "Lost contact with the Voxa server." });
+        }
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [jobId, settled]);
+
+  async function handleDub() {
+    if (!videoId) return;
+    setStartError(null);
+    setJob({ id: "", stage: "queued", error: null });
+    try {
+      const id = await startDub(`https://www.youtube.com/watch?v=${videoId}`);
+      setJob({ id, stage: "queued", error: null });
+    } catch (caught) {
+      setJob({
+        id: "",
+        stage: "failed",
+        error: caught instanceof Error ? caught.message : "Couldn't start dubbing.",
+      });
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,6 +59,8 @@ export default function Converter() {
       return;
     }
     setError(null);
+    if (id !== videoId) setJob(null);
+    setStartError(null);
     setVideoId(id);
   }
 
@@ -26,8 +68,18 @@ export default function Converter() {
     <>
       {videoId ? (
         <>
-          <VideoHero key={videoId} videoId={videoId} />
-          <Cascade key={`stages-${videoId}`} />
+          <VideoHero
+            key={videoId}
+            videoId={videoId}
+            dubbedSrc={job?.stage === "done" && job.id ? videoUrl(job.id) : null}
+          />
+          <Cascade
+            key={`stages-${videoId}`}
+            stage={job?.stage ?? null}
+            error={job?.error ?? startError}
+            jobId={job?.id || null}
+            onDub={handleDub}
+          />
         </>
       ) : (
         <header className="flex flex-col gap-5">
