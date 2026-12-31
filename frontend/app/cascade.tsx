@@ -8,10 +8,10 @@ const STAGES = [
 
 export default function Cascade({ videoId }: { videoId: string }) {
   return (
-    <section aria-label="Conversion pipeline" className="-mx-6">
-      <ol className="carousel flex gap-4 overflow-x-auto px-6 pb-4">
+    <section aria-label="Conversion pipeline" className="-mx-5 sm:-mx-6">
+      <ol className="carousel flex gap-4 overflow-x-auto px-5 pb-4 sm:px-6">
         <li
-          className="cascade-card glass relative aspect-video w-72 shrink-0 overflow-hidden rounded-3xl bg-cover bg-center sm:w-96"
+          className="cascade-card glass relative aspect-video w-64 shrink-0 overflow-hidden rounded-3xl bg-cover bg-center sm:w-96"
           style={{
             ["--i" as string]: 0,
             backgroundImage: `url(https://i.ytimg.com/vi/${videoId}/hqdefault.jpg)`,

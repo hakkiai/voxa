@@ -70,12 +70,14 @@ body::before {
     box-shadow 0.2s ease;
 }
 
-.glass-button:hover {
-  transform: translateY(-1px) scale(1.01);
-  background: linear-gradient(135deg, rgb(30 215 96 / 0.42), rgb(30 215 96 / 0.14));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 10px 40px rgb(30 215 96 / 0.25);
+@media (hover: hover) {
+  .glass-button:hover {
+    transform: translateY(-1px) scale(1.01);
+    background: linear-gradient(135deg, rgb(30 215 96 / 0.42), rgb(30 215 96 / 0.14));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 10px 40px rgb(30 215 96 / 0.25);
+  }
 }
 
 .glass-button:active {
@@ -159,7 +161,7 @@ body::before {
 .marquee-track {
   display: flex;
   width: max-content;
-  font-size: clamp(12rem, 80vh, 64rem);
+  font-size: clamp(10rem, 80svh, 64rem);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.07em;
@@ -235,10 +237,12 @@ body::before {
     color 0.2s ease;
 }
 
-.glass-button-dark:hover {
-  transform: translateY(-1px) scale(1.01);
-  background: linear-gradient(135deg, #3cf07f, var(--accent));
-  color: #000;
+@media (hover: hover) {
+  .glass-button-dark:hover {
+    transform: translateY(-1px) scale(1.01);
+    background: linear-gradient(135deg, #3cf07f, var(--accent));
+    color: #000;
+  }
 }
 
 .glass-button-dark:active {
