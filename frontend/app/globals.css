@@ -248,3 +248,16 @@ body::before {
 .glass-button-dark:active {
   transform: scale(0.98);
 }
+
+/* Ambient light under the video, like a TV backlight. */
+.ambient {
+  position: absolute;
+  inset: 10% 3% -14% 3%;
+  z-index: -1;
+  border-radius: 2rem;
+  background-size: cover;
+  background-position: center;
+  filter: blur(56px) saturate(190%);
+  opacity: 0.85;
+  transform: translateY(6%);
+}
