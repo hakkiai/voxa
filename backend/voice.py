@@ -1,101 +1,130 @@
-"""Speak the Hinglish lines and lay them out on a timeline that matches the video."""
+"""Speak the Hinglish lines with natural neural voices.
 
-import array
+Uses Microsoft Edge's free neural voices (the same engine as Azure Speech). The default
+catalog leads with Microsoft's "Multilingual" conversational voices, the ones behind
+Copilot's voice mode: they switch between English and Hindi mid-sentence in one consistent,
+human-sounding voice, which is exactly what Hinglish needs.
+
+Each line is a whole sentence and is spoken in one request, so the intonation flows like a
+person talking. Clips are cached by voice and text, so retries and repeat dubs are instant.
+"""
+
 import asyncio
-import subprocess
-import wave
+import logging
+import random
+import re
+from dataclasses import dataclass
 from pathlib import Path
 
 import edge_tts
 
+import cache
 from config import settings
 from errors import MediaError
-from media import FFMPEG
-from transcript import Segment
+from scheduling import PriorityLimiter
 
-SAMPLE_RATE = 24000
-_MAX_SPEEDUP = 1.5  # never rush a line faster than this; it starts to sound unnatural
+logger = logging.getLogger(__name__)
 
 
-async def _speak(text: str, path: Path, semaphore: asyncio.Semaphore) -> None:
-    async with semaphore:
-        for attempt in range(3):
-            try:
-                await edge_tts.Communicate(text, settings.tts_voice).save(str(path))
-                return
-            except Exception as error:
-                if attempt == 2:
-                    raise MediaError("The speech service failed. Please try again.") from error
-                await asyncio.sleep(1.5)
+@dataclass(frozen=True)
+class Voice:
+    id: str
+    name: str
+    description: str
+    gender: str
 
 
-def _to_wav(source: Path, target: Path, tempo: float) -> None:
-    filters = ["-filter:a", f"atempo={tempo:.3f}"] if tempo > 1.01 else []
-    result = subprocess.run(
-        [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(source), *filters,
-         "-ac", "1", "-ar", str(SAMPLE_RATE), "-sample_fmt", "s16", str(target)],
-        capture_output=True,
-    )
-    if result.returncode != 0:
-        raise MediaError("Processing the dubbed speech failed.")
+VOICES = [
+    Voice("en-US-BrianMultilingualNeural", "Brian", "Relaxed, conversational", "male"),
+    Voice("en-US-AndrewMultilingualNeural", "Andrew", "Warm, confident", "male"),
+    Voice("en-US-AvaMultilingualNeural", "Ava", "Expressive, friendly", "female"),
+    Voice("en-US-EmmaMultilingualNeural", "Emma", "Bright, cheerful", "female"),
+    Voice("en-IN-NeerjaExpressiveNeural", "Neerja", "Indian accent, expressive", "female"),
+    Voice("en-IN-PrabhatNeural", "Prabhat", "Indian accent", "male"),
+    Voice("hi-IN-MadhurNeural", "Madhur", "Hindi-first, formal", "male"),
+    Voice("hi-IN-SwaraNeural", "Swara", "Hindi-first, formal", "female"),
+]
+VOICE_IDS = {voice.id for voice in VOICES}
+
+PREVIEW_TEXT = "तो basically, this is how your video is going to sound. Pretty natural, है ना?"
+
+# Edge returns 24 kHz, 48 kbit/s constant-bitrate MP3: 6000 bytes per second of audio.
+_MP3_BYTES_PER_SECOND = 6000
+_ATTEMPTS = 5
+# A long video shouldn't be lost over one stubborn line, but if this share of a chunk can't
+# be spoken the service is clearly refusing us, so stop with a clear message.
+_MAX_FAILED_SHARE = 0.25
+
+_limiter = PriorityLimiter(settings.tts_concurrency)
 
 
-def _duration(path: Path) -> float:
-    with wave.open(str(path), "rb") as handle:
-        return handle.getnframes() / handle.getframerate()
+@dataclass
+class Clip:
+    path: Path
+    duration: float  # seconds, at natural speed
 
 
-def _build_track(clips: list[tuple[float, Path]], total_seconds: float, output: Path) -> None:
-    """Place each spoken clip at its start time (or right after the previous one if it ran long)."""
-    with wave.open(str(output), "wb") as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(SAMPLE_RATE)
-        written = 0  # samples
-        for start, clip in clips:
-            wanted = int(start * SAMPLE_RATE)
-            if wanted > written:
-                out.writeframes(array.array("h", bytes(2 * (wanted - written))).tobytes())
-                written = wanted
-            with wave.open(str(clip), "rb") as handle:
-                frames = handle.readframes(handle.getnframes())
-            out.writeframes(frames)
-            written += len(frames) // 2
-        tail = int(total_seconds * SAMPLE_RATE) - written
-        if tail > 0:
-            out.writeframes(bytes(2 * tail))
+class SpeechError(Exception):
+    pass
 
 
-async def speak_segments(
-    segments: list[Segment], lines: list[str], total_seconds: float, job_dir: Path
-) -> Path:
-    """Return a WAV file with the whole Hinglish voice-over, timed to the video."""
-    work = job_dir / "voice"
-    work.mkdir(exist_ok=True)
+def _prepare_text(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    # A full stop gives the sentence its natural falling ending instead of trailing off.
+    if text and not re.search(r"[.?!।…,:;]$", text):
+        text += "."
+    return text
 
-    semaphore = asyncio.Semaphore(5)
-    spoken = [work / f"{i}.mp3" for i in range(len(lines))]
-    await asyncio.gather(*(_speak(line, path, semaphore) for line, path in zip(lines, spoken) if line.strip()))
 
-    def assemble() -> Path:
-        clips: list[tuple[float, Path]] = []
-        for index, (segment, line) in enumerate(zip(segments, lines)):
-            if not line.strip():
-                continue
-            raw = work / f"{index}.wav"
-            _to_wav(spoken[index], raw, 1.0)
-            # Time available: until the next line begins (or this one ends, for the last line).
-            next_start = segments[index + 1].start if index + 1 < len(segments) else segment.end
-            slot = max(next_start - segment.start, 1.0)
-            length = _duration(raw)
-            if length > slot:
-                fitted = work / f"{index}-fit.wav"
-                _to_wav(spoken[index], fitted, min(length / slot, _MAX_SPEEDUP))
-                raw = fitted
-            clips.append((segment.start, raw))
+async def speak(text: str, voice: str, priority: tuple) -> Clip:
+    """Speak one line. Raises SpeechError if the service keeps refusing it."""
+    text = _prepare_text(text)
+    target = cache.path("tts", cache.key("tts", voice, text), ".mp3")
+    if target.exists() and target.stat().st_size > 0:
+        return Clip(target, target.stat().st_size / _MP3_BYTES_PER_SECOND)
 
-        output = job_dir / "dubbed.wav"
-        _build_track(clips, total_seconds, output)
-        return output
+    last_error: Exception | None = None
+    for attempt in range(_ATTEMPTS):
+        if attempt:
+            # Back off outside the slot so other lines keep flowing meanwhile.
+            await asyncio.sleep(min(2**attempt, 10) + random.random())
+        try:
+            async with _limiter.slot(priority):
+                audio = bytearray()
+                async for message in edge_tts.Communicate(text, voice).stream():
+                    if message["type"] == "audio":
+                        audio += message["data"]
+        except Exception as error:
+            last_error = error
+            _limiter.throttled()
+            continue
+        if audio:
+            _limiter.succeeded()
+            cache.write_atomic(target, bytes(audio))
+            return Clip(target, len(audio) / _MP3_BYTES_PER_SECOND)
+    raise SpeechError(str(last_error or "no audio"))
 
-    return await asyncio.to_thread(assemble)
+
+async def speak_lines(lines: list[str], voice: str, priority: tuple) -> list[Clip | None]:
+    """Speak every line of a chunk. A line that fails is left silent (None)."""
+
+    async def one(line: str) -> Clip | None:
+        if not line.strip():
+            return None
+        try:
+            return await speak(line, voice, priority)
+        except SpeechError as error:
+            logger.warning("Speech failed for a line, leaving it silent: %s", error)
+            return None
+
+    clips = await asyncio.gather(*(one(line) for line in lines))
+    wanted = sum(1 for line in lines if line.strip())
+    failed = sum(1 for line, clip in zip(lines, clips) if line.strip() and clip is None)
+    if wanted and failed > wanted * _MAX_FAILED_SHARE:
+        raise MediaError("The voice service is limiting requests right now. Please try again in a few minutes.")
+    return clips
+
+
+async def preview(voice: str) -> Path:
+    clip = await speak(PREVIEW_TEXT, voice, priority=(-1,))
+    return clip.path
